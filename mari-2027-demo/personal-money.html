@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Твои деньги и работа · 2027 — Мари AI</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="journal.css">
+  <script src="texts.js" defer></script>
+  <script src="app.js" defer></script>
+  <script src="cities-geonames.js" defer></script>
+  <script src="city-search.js" defer></script>
+  <script src="natal.js" defer></script>
+  <script src="journal-editions.js" defer></script>
+  <script src="edition-view.js" defer></script>
+  <script src="personal-money.js" defer></script>
+</head>
+<body>
+  <main class="shell">
+    <section class="product-section edition-preview" id="personal-journal" aria-labelledby="personal-title" hidden>
+      <header class="edition-tools">
+        <div>
+          <h1 id="personal-title">Деньги и работа</h1>
+          <p class="journal-date" id="birth-summary"></p>
+          <p id="personal-sample"><a href="money-2027.html">Открыть оформленный пример на 14 страницах</a></p>
+        </div>
+        <button type="button" id="print-personal">Сохранить в PDF</button>
+      </header>
+      <div id="personal-content"></div>
+    </section>
+    <p id="journal-error" class="demo-note" hidden>Чтобы открыть персональное демо, <a href="index.html">введи дату, время и город рождения</a>.</p>
+  </main>
+</body>
+</html>
