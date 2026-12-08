@@ -111,9 +111,11 @@ let creatingOrder = false;
 const checkoutMode = location.protocol === 'file:' ? Promise.resolve(false) :
   fetch('/api/checkout-config').then(response => response.ok ? response.json() : null).then(config => {
     if (config?.mode !== 'shop') return false;
-    put('checkout-closed-note', 'Цена запуска.');
-    document.querySelector('#review-demo-note').hidden = true;
-    openOrder.textContent = 'Создать заказ';
+    put('checkout-closed-note', config.testPayment ? 'Подключена тестовая оплата.' : 'Цена запуска.');
+    const note = document.querySelector('#review-demo-note');
+    note.hidden = !config.testPayment;
+    if (config.testPayment) note.textContent = 'Для тестовой оплаты используй тестовую карту Продамуса.';
+    openOrder.textContent = config.testPayment ? 'Создать тестовый заказ' : 'Создать заказ';
     return true;
   }).catch(() => false);
 const put = (id, value) => { document.getElementById(id).textContent = value; };

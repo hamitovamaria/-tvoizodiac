@@ -1,6 +1,7 @@
 'use strict';
 
 const assert = require('node:assert/strict');
+const { createHmac } = require('node:crypto');
 const { mkdtempSync, rmSync, rmdirSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
@@ -8,9 +9,10 @@ const { Readable, Writable } = require('node:stream');
 const { setImmediate } = require('node:timers/promises');
 const { test } = require('node:test');
 const { createCheckoutServer } = require('./checkout-server.cjs');
+const { createProdamusAdapter } = require('./prodamus.cjs');
 
 function request(server, url, { body, token, origin, host = '127.0.0.1:8080', headers: extraHeaders } = {}) {
-  const req = Readable.from(body ? [Buffer.from(JSON.stringify(body))] : []);
+  const req = Readable.from(body ? [Buffer.isBuffer(body) ? body : Buffer.from(JSON.stringify(body))] : []);
   req.url = url;
   req.method = body ? 'POST' : 'GET';
   req.headers = { host, origin, authorization: token ? `Bearer ${token}` : undefined, ...extraHeaders };
@@ -92,20 +94,30 @@ test('paid bundle waits for verified payment and resumes a partial bundle withou
   const directory = mkdtempSync(join(tmpdir(), 'mari-paid-'));
   const database = join(directory, 'orders.sqlite');
   const publicOrigin = 'https://store.example';
-  const checkoutOrigin = 'https://checkout.example';
+  const checkout = 'https://payform.ru/fixture/';
+  const secretKey = 'demo-test-secret';
+  let linkRequests = 0;
   const called = [];
   let failYear = true;
-  const payment = {
-    checkoutOrigin,
-    createPayment: async payload => {
-      assert.equal(payload.amount, 199000);
-      assert.equal(payload.type, 'bundle');
-      assert.equal(new URL(payload.returnUrl).hash, '');
-      assert.ok(!JSON.stringify(payload).includes(birth.date));
-      return new URL('/pay', checkoutOrigin);
+  const payment = createProdamusAdapter({
+    formUrl: 'https://fixture.payform.ru/', secretKey, system: 'test-mari', mode: 'demo',
+    fetchImpl: async (target, { method, body }) => {
+      linkRequests++;
+      assert.equal(target.href, 'https://fixture.payform.ru/');
+      assert.equal(method, 'POST');
+      assert.equal(body.get('products[0][price]'), '1990.00');
+      assert.equal(body.get('payments_limit'), '1');
+      assert.equal(body.get('demo_mode'), '1');
+      assert.equal(body.get('urlNotification'), 'https://store.example/api/payment-notification');
+      assert.equal(new URL(body.get('urlSuccess')).hash, '');
+      assert.match(body.get('signature'), /^[0-9a-f]{64}$/);
+      assert.ok(!body.toString().includes(birth.date));
+      return new Response(checkout);
     },
-    verifyNotification: async ({ headers, body }) => headers['x-test-proof'] === 'verified' ? JSON.parse(body) : null,
-  };
+  });
+  const livePayment = createProdamusAdapter({
+    formUrl: 'https://fixture.payform.ru/', secretKey, system: 'test-mari', mode: 'live',
+  });
   const generate = async item => {
     called.push(item.kind);
     assert.ok(!JSON.stringify(item).includes(birth.date));
@@ -126,23 +138,44 @@ test('paid bundle waits for verified payment and resumes a partial bundle withou
     const { id, token } = JSON.parse(response.body);
     const url = `/api/orders/${id}`;
     const order = async () => JSON.parse((await send(url, { token })).body);
-    const receipt = { id, amount: 199000, reference: 'transaction-1' };
-    const confirm = (notification, verified = true) => send('/api/payment-notification', {
-      body: notification, headers: verified ? { 'x-test-proof': 'verified' } : {},
-    });
+    const receipt = {
+      currency: 'rub', order_id: 'transaction-1', order_num: id, payment_status: 'success',
+      products: [{ name: 'Журналы / комплект', price: '1990.00' }], sum: '1990.00',
+    };
+    const confirm = async (notification, verified = true) => {
+      const signature = createHmac('sha256', `${secretKey}demo`)
+        .update(JSON.stringify(notification).replaceAll('/', '\\/')).digest('hex');
+      const { products, ...flat } = notification;
+      const form = new FormData();
+      form.set('products[0][price]', products[0].price);
+      form.set('products[0][name]', products[0].name);
+      for (const [key, value] of Object.entries(flat)) form.set(key, value);
+      const encoded = new Response(form);
+      const request = {
+        body: Buffer.from(await encoded.arrayBuffer()),
+        headers: { 'content-type': encoded.headers.get('content-type'), ...(verified ? { sign: signature } : {}) },
+      };
+      assert.equal(await livePayment.verifyNotification(request), null);
+      return send('/api/payment-notification', request);
+    };
     assert.equal((await send(url)).status, 404);
     assert.equal((await send(url, { token, body: { state: 'ready' } })).status, 409);
     assert.equal((await confirm(receipt, false)).status, 403);
-    assert.equal((await confirm({ ...receipt, amount: 1 })).status, 409);
+    assert.equal((await confirm({ ...receipt, sum: '1.00' })).status, 409);
+    assert.equal((await confirm({ ...receipt, payment_status: 'failed' })).status, 403);
     assert.equal((await order()).status, 'pending');
     assert.equal(called.length, 0);
-    assert.equal(JSON.parse((await send(`${url}/payment`, { token, body: {} })).body).url, `${checkoutOrigin}/pay`);
-    assert.equal((await confirm(receipt)).status, 200);
+    const links = await Promise.all([1, 2].map(() => send(`${url}/payment`, { token, body: {} })));
+    assert.deepEqual(links.map(response => JSON.parse(response.body).url), [checkout, checkout]);
+    assert.equal(linkRequests, 1);
+    const accepted = await confirm(receipt);
+    assert.equal(accepted.status, 200);
+    assert.equal(accepted.body, 'success');
     assert.equal((await confirm(receipt)).status, 200);
     assert.equal((await order()).status, 'help');
     assert.deepEqual(called, ['compatibility', 'money', 'year']);
     assert.equal((await order()).editions, null);
-    assert.equal((await confirm({ ...receipt, reference: 'another-transaction' })).status, 409);
+    assert.equal((await confirm({ ...receipt, order_id: 'another-transaction' })).status, 409);
     server.emit('close');
     failYear = false;
     server = createCheckoutServer(options);

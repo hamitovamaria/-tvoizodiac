@@ -151,6 +151,12 @@ if (serverId !== null) {
   shareSection.hidden = true;
   if (paidCheckout) {
     put('order-mode-label', 'Мари AI · Твой заказ');
+    fetch('/api/checkout-config').then(response => response.ok ? response.json() : null).then(config => {
+      if (config?.testPayment) {
+        put('order-mode-label', 'Мари AI · Тестовый заказ');
+        pay.textContent = 'Перейти к тестовой оплате';
+      }
+    }).catch(() => {});
     selector.closest('.order-demo-controls').hidden = true;
     if (/^[0-9a-f-]{36}$/.test(serverId) && /^[\w-]{43}$/.test(access ?? '')) {
       const personal = new URL(location.href);

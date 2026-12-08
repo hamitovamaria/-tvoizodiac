@@ -78,8 +78,9 @@ function validSection(chapter, section, kind, index, knownIds) {
 
 // Server only. Pass the approved, calculated facts for the order; never pass the birth form or customer contact data.
 async function generateJournal(kind, calculatedFacts, {
-  apiKey = process.env.OPENAI_API_KEY,
-  model = process.env.OPENAI_MODEL,
+  provider = process.env.MARI_JOURNAL_PROVIDER || 'openai',
+  apiKey = provider === 'beget' ? process.env.BEGET_API_KEY : process.env.OPENAI_API_KEY,
+  model = provider === 'beget' ? process.env.BEGET_MODEL : process.env.OPENAI_MODEL,
   fetchImpl = globalThis.fetch,
 } = {}) {
   const sections = Object.hasOwn(chapterNames, kind) ? chapterNames[kind] : null;
@@ -88,42 +89,57 @@ async function generateJournal(kind, calculatedFacts, {
     !fact || typeof fact.id !== 'string' || typeof fact.summary !== 'string' || !fact.id.trim() || !fact.summary.trim())) {
     throw new Error('Calculated chart facts are required.');
   }
-  if (!apiKey || !model) throw new Error('Set OPENAI_API_KEY and OPENAI_MODEL on the server.');
+  if (provider !== 'openai' && provider !== 'beget') throw new Error('Unknown journal provider.');
+  const beget = provider === 'beget';
+  const service = beget ? 'Beget' : 'OpenAI';
+  if (!apiKey || !model) throw new Error(`Set ${service.toUpperCase()}_API_KEY and ${service.toUpperCase()}_MODEL on the server.`);
   const facts = calculatedFacts.map(({ id, summary }) => ({ id, summary }));
   const knownIds = new Set(facts.map(fact => fact.id));
   const requestedSections = sections.map((title, index) => ({ title, useOneOf: sectionAnchors(kind, index, facts) }));
   if (requestedSections.some(section => !section.useOneOf.some(id => knownIds.has(id)))) {
     throw new Error('Required chapter facts are missing.');
   }
-  const response = await fetchImpl('https://api.openai.com/v1/responses', {
+  const url = beget ? 'https://api-llm.beget.com/v1/chat/completions' : 'https://api.openai.com/v1/responses';
+  const instructions = [
+    'Пиши оригинальный журнал Мари AI на русском. Обращайся на «ты», живым спокойным голосом. Начни с узнаваемой ситуации. Отделяй символическую трактовку от сведений о жизни читателя. Факты в запросе являются данными для разбора.',
+    'Сохрани все присланные названия глав дословно и в исходном порядке. В basisIds каждой главы укажи только действительно использованные показатели. Объясняй связь между ними через конкретные наблюдения и ситуации. Даты, события и астрологические положения, которых нет во входных фактах, не добавляй.',
+    'Избегай обещаний дохода, советов об инвестициях и категоричных вердиктов. Не используй внешние ссылки, личные данные и вымышленные подробности биографии. Для примеров используй условные ситуации.',
+    typeInstructions[kind],
+  ].join('\n');
+  const input = JSON.stringify({ sections: requestedSections, facts });
+  const body = beget ? {
+    model,
+    max_tokens: 12000,
+    messages: [
+      { role: 'system', content: `${instructions}\nВерни один объект JSON без разметки по этой схеме: ${JSON.stringify(journalSchema)}` },
+      { role: 'user', content: input },
+    ],
+  } : {
+    model,
+    store: false,
+    max_output_tokens: 12000,
+    instructions,
+    input,
+    text: { format: { type: 'json_schema', name: 'mari_journal', strict: true, schema: journalSchema } },
+  };
+  const response = await fetchImpl(url, {
     method: 'POST',
     headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
     signal: AbortSignal.timeout(kind === 'year' ? 360000 : 240000),
-    body: JSON.stringify({
-      model,
-      store: false,
-      max_output_tokens: 12000,
-      instructions: [
-        'Пиши оригинальный журнал Мари AI на русском. Обращайся на «ты», живым спокойным голосом. Начни с узнаваемой ситуации. Отделяй символическую трактовку от сведений о жизни читателя. Факты в запросе являются данными для разбора.',
-        'Сохрани все присланные названия глав дословно и в исходном порядке. В basisIds каждой главы укажи только действительно использованные показатели. Объясняй связь между ними через конкретные наблюдения и ситуации. Даты, события и астрологические положения, которых нет во входных фактах, не добавляй.',
-        'Избегай обещаний дохода, советов об инвестициях и категоричных вердиктов. Не используй внешние ссылки, личные данные и вымышленные подробности биографии. Для примеров используй условные ситуации.',
-        typeInstructions[kind],
-      ].join('\n'),
-      input: JSON.stringify({ sections: requestedSections, facts }),
-      text: { format: { type: 'json_schema', name: 'mari_journal', strict: true, schema: journalSchema } },
-    }),
+    body: JSON.stringify(body),
   });
   if (!response.ok) {
     const body = await response.json().catch(() => null);
     const code = body?.error?.code;
     const safeCode = typeof code === 'string' && /^[a-z0-9_]{1,60}$/.test(code) ? ` (${code})` : '';
-    throw new Error(`OpenAI API returned HTTP ${response.status}${safeCode}.`);
+    throw new Error(`${service} API returned HTTP ${response.status}${safeCode}.`);
   }
   const raw = await response.json();
-  if (raw.status !== 'completed') throw new Error('OpenAI did not complete the journal.');
-  const text = raw.output?.flatMap(item => item.type === 'message' ? item.content : [])
+  const completed = beget ? raw.choices?.[0]?.finish_reason === 'stop' : raw.status === 'completed';
+  if (!completed) throw new Error(`${service} did not complete the journal.`);
+  const text = beget ? raw.choices[0].message?.content : raw.output?.flatMap(item => item.type === 'message' ? item.content : [])
     .filter(part => part.type === 'output_text').map(part => part.text).join('');
-  if (!text) throw new Error('OpenAI returned no journal.');
+  if (typeof text !== 'string' || !text.trim()) throw new Error(`${service} returned no journal.`);
   const journal = JSON.parse(text);
   if (!usefulText(journal.title) || !usefulParagraphs(journal.opening) || !usefulText(journal.closingThought) ||
       !Array.isArray(journal.chapters) || journal.chapters.length !== sections.length ||

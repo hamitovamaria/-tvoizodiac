@@ -16,7 +16,7 @@ const publicFiles = new Set([
   'app.js', 'cities-geonames.js', 'CITIES-LICENSE.txt', 'city-search.js',
   'compatibility-art.png', 'edition-view.js', 'index.html', 'journal-editions.js',
   'journal-prices.js', 'journal.css', 'journal.html', 'journal.js', 'mari-hero.png',
-  'money-2027.css', 'money-2027.html',
+  'mari-money-2027-sample.pdf', 'money-2027.css', 'money-2027.html',
   'money-journal-art.png', 'natal.js', 'order.html', 'order.js', 'personal-money.html',
   'personal-money.js', 'site-documents.html', 'style.css', 'support.html', 'texts.js',
   'year-journal-art.png',
@@ -44,19 +44,48 @@ function createCheckoutServer({ database = ':memory:', payment, publicOrigin, te
   const shop = Boolean(payment);
   const origin = shop ? new URL(publicOrigin) : null;
   const checkoutOrigin = shop ? new URL(payment.checkoutOrigin) : null;
+  const provider = process.env.MARI_JOURNAL_PROVIDER || 'openai';
+  const model = provider === 'beget' ? process.env.BEGET_MODEL : process.env.OPENAI_MODEL || defaultModel;
+  const generationConfigured = provider === 'beget' ? Boolean(process.env.BEGET_API_KEY && model) :
+    provider === 'openai' && Boolean(process.env.OPENAI_API_KEY);
   if (shop && (origin.protocol !== 'https:' || origin.username || origin.password || origin.pathname !== '/' ||
       origin.hash || origin.search || checkoutOrigin.protocol !== 'https:' || checkoutOrigin.username || checkoutOrigin.password ||
       typeof payment.createPayment !== 'function' || typeof payment.verifyNotification !== 'function' ||
       !termsVersion || !Number.isSafeInteger(orderAccessMs) || orderAccessMs <= 0 ||
-      (!generate && !process.env.OPENAI_API_KEY) || database === ':memory:')) {
+      (!generate && !generationConfigured) || database === ':memory:')) {
     throw new Error('Public checkout requires HTTPS, persistent storage, terms, access period, generation and a payment adapter.');
   }
   const db = new DatabaseSync(database);
   const fulfillment = shop ? createJournalFulfillment(db, {
-    generate: generate ?? (item => generateEdition(item, { model: process.env.OPENAI_MODEL || defaultModel })),
+    generate: generate ?? (item => generateEdition(item, { provider, model })),
     termsVersion,
     accessMs: orderAccessMs,
   }) : null;
+  const paymentRequests = new Map();
+  if (shop) db.exec(`CREATE TABLE IF NOT EXISTS journal_payment_links (
+    id TEXT PRIMARY KEY REFERENCES journal_orders(id) ON DELETE CASCADE, url TEXT NOT NULL
+  )`);
+  const findPaymentLink = shop ? db.prepare('SELECT url FROM journal_payment_links WHERE id = ?') : null;
+  const savePaymentLink = shop ? db.prepare('INSERT INTO journal_payment_links (id, url) VALUES (?, ?)') : null;
+
+  async function getPaymentLink(id, order) {
+    const saved = findPaymentLink.get(id);
+    if (saved) return saved.url;
+    if (!paymentRequests.has(id)) {
+      const returnUrl = new URL(`/order.html?order=${id}&checkout=paid`, origin).href;
+      const { amount, type, expiresAt } = order;
+      const request = (async () => {
+        const url = new URL(await payment.createPayment({ id, amount: amount * 100, type, returnUrl, expiresAt }));
+        if (url.origin !== checkoutOrigin.origin || url.username || url.password) {
+          throw new Error('Invalid payment link.');
+        }
+        savePaymentLink.run(id, url.href);
+        return url.href;
+      })().finally(() => paymentRequests.delete(id));
+      paymentRequests.set(id, request);
+    }
+    return paymentRequests.get(id);
+  }
   db.exec(`CREATE TABLE IF NOT EXISTS demo_orders (
     id TEXT PRIMARY KEY, token_hash TEXT NOT NULL, type TEXT NOT NULL,
     amount INTEGER NOT NULL, status TEXT NOT NULL, edition_data TEXT NOT NULL,
@@ -89,7 +118,7 @@ function createCheckoutServer({ database = ':memory:', payment, publicOrigin, te
     const route = new URL(req.url, 'http://localhost').pathname;
     try {
       if (req.method === 'GET' && route === '/api/checkout-config') {
-        return reply(200, { mode: shop ? 'shop' : 'demo' });
+        return reply(200, { mode: shop ? 'shop' : 'demo', testPayment: payment?.mode === 'demo' });
       }
 
       if (shop && req.method === 'POST' && route === '/api/orders') {
@@ -107,12 +136,11 @@ function createCheckoutServer({ database = ':memory:', payment, publicOrigin, te
         if (!order) return reply(404, { error: 'Заказ недоступен.' });
         if (req.method === 'GET' && !payPath) return reply(200, order);
         if (req.method === 'POST' && payPath && order.status === 'pending') {
-          const returnUrl = new URL(`/order.html?order=${id}&checkout=paid`, origin).href;
-          const checkout = new URL(await payment.createPayment({ id, amount: order.amount * 100, type: order.type, returnUrl }));
-          if (checkout.origin !== checkoutOrigin.origin || checkout.username || checkout.password) {
-            return reply(502, { error: 'Платёжная ссылка недоступна.' });
+          try {
+            return reply(200, { url: await getPaymentLink(id, order) });
+          } catch {
+            return reply(502, { error: 'Платёжная ссылка недоступна. Попробуй ещё раз.' });
           }
-          return reply(200, { url: checkout.href });
         }
         return reply(409, { error: 'Заказ уже обработан.' });
       }
@@ -124,7 +152,8 @@ function createCheckoutServer({ database = ':memory:', payment, publicOrigin, te
           return reply(403, { error: 'Платёжное уведомление не подтверждено.' });
         }
         if (!fulfillment.confirmPayment(receipt)) return reply(409, { error: 'Не удалось сверить платёж с заказом.' });
-        return reply(200, { accepted: true });
+        res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
+        return res.end('success');
       }
 
       if (!shop && req.method === 'POST' && route === '/api/demo-orders') {
@@ -215,10 +244,12 @@ async function readBody(req, limit) {
 
 if (require.main === module) {
   const adapterPath = process.env.MARI_PAYMENT_ADAPTER;
-  const payment = adapterPath ? require(resolve(adapterPath)) : undefined;
+  const payment = adapterPath === 'prodamus' ? require('./prodamus.cjs').createProdamusAdapter() :
+    adapterPath ? require(resolve(adapterPath)) : undefined;
+  const shopDatabase = payment?.mode === 'demo' ? process.env.MARI_TEST_ORDER_DATABASE : process.env.MARI_ORDER_DATABASE;
   const server = createCheckoutServer({
     payment,
-    database: (payment ? process.env.MARI_ORDER_DATABASE : process.env.MARI_DEMO_DATABASE) || ':memory:',
+    database: (payment ? shopDatabase : process.env.MARI_DEMO_DATABASE) || ':memory:',
     publicOrigin: process.env.MARI_PUBLIC_ORIGIN,
     termsVersion: process.env.MARI_TERMS_VERSION,
     orderAccessMs: Number(process.env.MARI_ORDER_ACCESS_DAYS) * 86400000,

@@ -61,22 +61,25 @@ async function buildPilot(sample, options) {
 }
 
 async function runPilot() {
-  const apiKey = process.env.OPENAI_API_KEY?.trim();
+  const provider = process.env.MARI_JOURNAL_PROVIDER || 'openai';
+  const beget = provider === 'beget';
+  const apiKey = (beget ? process.env.BEGET_API_KEY : process.env.OPENAI_API_KEY)?.trim();
   if (!apiKey) throw new Error('Ключ не задан. Запусти run-money-pilot.ps1 для скрытого ввода.');
-  if (!/^sk-\S+$/.test(apiKey)) throw new Error('Введённый текст не похож на полный ключ OpenAI. Скопируй секретный ключ целиком.');
-  const model = process.env.OPENAI_MODEL?.trim() || defaultModel;
+  if (!beget && !/^sk-\S+$/.test(apiKey)) throw new Error('Введённый текст не похож на полный ключ OpenAI. Скопируй секретный ключ целиком.');
+  const model = beget ? process.env.BEGET_MODEL?.trim() : process.env.OPENAI_MODEL?.trim() || defaultModel;
   await mkdir(outputDirectory, { recursive: true });
   const requestedSamples = process.argv.includes('--remaining-formats') ? additionalSamples : samples;
   for (const sample of requestedSamples) {
-    const output = path.join(outputDirectory, sample.file);
+    const file = beget ? `beget-${sample.file}` : sample.file;
+    const output = path.join(outputDirectory, file);
     const previous = await readFile(output, 'utf8').catch(error => {
       if (error.code !== 'ENOENT') throw error;
       return '';
     });
     if (!previous) {
-      await saveStatus({ state: 'generating', file: sample.file });
-      process.stdout.write(`Генерирую ${sample.file}…\n`);
-      const html = await buildPilot(sample, { apiKey, model });
+      await saveStatus({ state: 'generating', file });
+      process.stdout.write(`Генерирую ${file}…\n`);
+      const html = await buildPilot(sample, { provider, apiKey, model });
       await writeFile(output, html, { encoding: 'utf8', flag: 'wx' });
     }
     process.stdout.write(`Готово: ${output}\n`);
@@ -86,7 +89,7 @@ async function runPilot() {
 
 if (require.main === module) {
   runPilot().catch(async error => {
-    const apiStatus = /^OpenAI API returned HTTP (\d{3})(?: \(([a-z0-9_]+)\))?/.exec(error.message);
+    const apiStatus = /^(?:OpenAI|Beget) API returned HTTP (\d{3})(?: \(([a-z0-9_]+)\))?/.exec(error.message);
     const reason = apiStatus ? 'api-response' :
       /format or calculated facts/.test(error.message) ? 'output-validation' :
       /completed|no journal/.test(error.message) ? 'incomplete-output' :

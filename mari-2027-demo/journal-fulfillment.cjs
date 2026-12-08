@@ -61,7 +61,7 @@ function createJournalFulfillment(db, { generate, termsVersion, accessMs }) {
     if (!order) return null;
     const { type, amount, status } = order;
     return {
-      id, type, amount: amount / 100, status,
+      id, type, amount: amount / 100, status, expiresAt: order.expires,
       editions: status === 'ready' ? {
         type, ...JSON.parse(order.presentation), generated: Object.values(JSON.parse(order.editions)),
       } : null,
