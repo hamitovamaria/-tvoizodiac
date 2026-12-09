@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Персональные журналы · Мари AI</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="journal.css">
+  <script src="order-server.js" defer></script>
+  <script src="texts.js" defer></script>
+  <script src="app.js" defer></script>
+  <script src="cities-geonames.js" defer></script>
+  <script src="city-search.js" defer></script>
+  <script src="natal.js" defer></script>
+  <script src="journal-editions.js" defer></script>
+  <script src="edition-view.js" defer></script>
+  <script src="journal.js" defer></script>
+  <script src="journal-prices.js" defer></script>
+</head>
+<body>
+  <header class="journal-nav product-shell">
+    <a class="brand" href="index.html">Мари AI</a>
+    <nav aria-label="Журналы" id="journal-nav">
+      <a data-product="compatibility" href="journal.html?type=compatibility">Отношения</a>
+      <a data-product="money" href="journal.html?type=money">Деньги и работа</a>
+      <a data-product="year" href="journal.html?type=year">Мой 2027</a>
+      <a data-product="bundle" href="journal.html?type=bundle">Комплект</a>
+    </nav>
+  </header>
+  <main class="product-shell">
+    <section class="product-hero" aria-labelledby="product-heading">
+      <div>
+        <p class="label" id="product-name"></p>
+        <h1 id="product-heading"></h1>
+        <p class="product-lead" id="product-lead"></p>
+        <div class="product-actions">
+          <a class="product-button" href="#personal-form">Заполнить анкету</a>
+          <a class="quiet-action" href="#inside">Что внутри</a>
+        </div>
+      </div>
+      <img class="product-image" id="product-image" alt="">
+    </section>
+    <section class="product-section" id="inside" aria-labelledby="inside-title">
+      <h2 id="inside-title">Что будет в журнале</h2>
+      <div class="product-chapters" id="product-chapters"></div>
+    </section>
+    <section class="product-section product-sample" aria-labelledby="sample-title">
+      <div>
+        <p class="label">Фрагмент журнала</p>
+        <h2 id="sample-title"></h2>
+        <p id="sample-note"></p>
+      </div>
+      <blockquote id="sample-quote"></blockquote>
+    </section>
+    <section class="product-section order-panel" aria-labelledby="order-heading">
+      <div>
+        <h2 id="order-heading">Создать свой разбор</h2>
+        <p id="order-intro"></p>
+        <div class="journal-price product-price" id="product-price">
+          <strong></strong>
+          <small>После акции <s></s></small>
+          <small class="price-saving"></small>
+          <small class="standard-saving"></small>
+        </div>
+        <p class="demo-note" id="checkout-closed-note">Оплата через Продамус.</p>
+        <p id="written-sample" hidden><a href="money-2027.html">Открыть пример полного журнала</a></p>
+        <p><a href="support.html">Нужна помощь с заказом?</a></p>
+      </div>
+      <form id="personal-form">
+        <fieldset>
+          <legend>Твои данные рождения</legend>
+          <div class="birth-grid">
+            <label>Дата<input name="date" type="date" min="1900-01-01" required></label>
+            <label>Местное время<input name="time" type="time" required></label>
+            <div class="city-field">
+              <label for="own-city">Город рождения</label>
+              <input id="own-city" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="own-city-options" autocomplete="off" placeholder="Например, Алматы" required>
+              <input name="city" type="hidden">
+              <div id="own-city-options" class="city-options" role="listbox" aria-label="Города рождения" hidden></div>
+              <p class="city-status" role="status"></p>
+            </div>
+            <label>Образ на обложке
+              <select name="portrait">
+                <option value="woman">Женский</option>
+                <option value="man">Мужской</option>
+              </select>
+            </label>
+          </div>
+        </fieldset>
+        <div id="partner-flow" hidden>
+          <fieldset id="partner-permission">
+            <legend>Партнёр разрешил использовать свои данные для этого разбора?</legend>
+            <label class="choice"><input type="radio" name="permission" value="yes"> Да, есть разрешение</label>
+            <label class="choice"><input type="radio" name="permission" value="no"> Нет или пока не знаю</label>
+            <p id="partner-note" class="demo-note" hidden>Вернись к анкете, когда получишь разрешение партнёра.</p>
+          </fieldset>
+          <fieldset id="partner-fields" disabled hidden>
+            <legend>Данные рождения партнёра</legend>
+            <div class="birth-grid">
+              <label>Дата<input name="partnerDate" type="date" min="1900-01-01" required></label>
+              <label>Местное время<input name="partnerTime" type="time" required></label>
+              <div class="city-field">
+                <label for="partner-city">Город рождения партнёра</label>
+                <input id="partner-city" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="partner-city-options" autocomplete="off" placeholder="Например, Берлин" required>
+                <input name="partnerCity" type="hidden">
+                <div id="partner-city-options" class="city-options" role="listbox" aria-label="Города рождения партнёра" hidden></div>
+                <p class="city-status" role="status"></p>
+              </div>
+            </div>
+          </fieldset>
+        </div>
+        <p class="demo-note">Укажи время по местным часам на момент рождения. Справочник городов GeoNames · CC BY 4.0.</p>
+        <p id="journal-form-error" role="status"></p>
+        <div class="order-actions">
+          <button id="review-order" type="submit" value="review">Проверить заказ</button>
+          <button id="submit-demo" class="link-button" type="submit" value="demo">Посмотреть пример по анкете</button>
+        </div>
+      </form>
+    </section>
+    <section class="product-section order-review" id="order-review" aria-labelledby="review-title" hidden>
+      <div>
+        <h2 id="review-title" tabindex="-1">Проверь заказ</h2>
+        <dl>
+          <dt>Что входит</dt><dd id="review-product"></dd>
+          <dt>Твои данные рождения</dt><dd id="review-birth"></dd>
+          <dt class="review-partner" hidden>Данные партнёра</dt><dd class="review-partner" id="review-partner" hidden></dd>
+          <dt>К оплате</dt><dd id="review-total"></dd>
+        </dl>
+      </div>
+      <div>
+        <p>На следующем шаге можно открыть форму Продамуса или посмотреть демонстрационный журнал по этой анкете.</p>
+        <p>Условия обработки данных описаны в <a href="site-documents.html#privacy">политике конфиденциальности</a>.</p>
+        <label class="choice"><input id="review-offer" type="checkbox"><span>Принимаю <a href="site-documents.html#offer">условия покупки</a>.</span></label>
+        <label class="choice"><input id="review-consent" type="checkbox"><span>Даю отдельное <a href="site-documents.html#consent">согласие на обработку моих данных</a> для заказа.</span></label>
+        <p class="demo-note" id="review-demo-note">Данные рождения остаются в этой вкладке.</p>
+        <div class="order-actions">
+          <button id="open-order-demo" type="button" class="link-button" disabled>Перейти к заказу</button>
+          <a class="quiet-action" href="#personal-form">Изменить данные</a>
+        </div>
+        <p id="review-status" role="status"></p>
+      </div>
+    </section>
+    <section class="product-section edition-preview" id="chart-preview" aria-labelledby="preview-title" hidden>
+      <header class="edition-tools">
+        <div>
+          <p class="label">Мари AI · Тестовый выпуск</p>
+          <h2 id="preview-title" tabindex="-1"></h2>
+        </div>
+        <button id="print-edition" type="button">Сохранить в PDF</button>
+      </header>
+      <div id="edition-content"></div>
+      <p id="money-preview-sample" hidden><a href="money-2027.html">Открыть оформленный пример на 14 страницах</a></p>
+    </section>
+    <section class="product-section product-faq" aria-labelledby="product-faq-title">
+      <h2 id="product-faq-title">Частые вопросы</h2>
+      <details><summary>Зачем нужны время и город?</summary><p>Они помогают рассчитать восходящий знак и дома карты. Для теста используй местное время рождения.</p></details>
+      <details id="permission-faq" hidden><summary>У партнёра нет возможности дать разрешение. Что делать?</summary><p>Вернись к бесплатному мини-разбору по своей дате. Для сравнения двух карт дождись разрешения партнёра.</p></details>
+      <div id="topic-questions"></div>
+      <details><summary>Где будет готовый журнал?</summary><p>На этой витрине можно открыть короткий демонстрационный выпуск. Для автоматической выдачи полного журнала нужна личная страница заказа на подключённом сервере.</p></details>
+      <details><summary>Что делать, если оплата не прошла или журнал не открылся?</summary><p>В отделе заботы есть отдельные шаги для отказа банка, списания без подтверждения и проблем с доступом к журналу. <a href="support.html">Открыть отдел заботы</a></p></details>
+    </section>
+  </main>
+  <footer class="product-shell site-footer">
+    <a href="index.html">К мини-разбору</a>
+    <nav aria-label="Информация о сайте">
+      <a href="support.html">Отдел заботы</a>
+      <a href="site-documents.html#offer">Оферта</a>
+      <a href="site-documents.html#privacy">Политика конфиденциальности</a>
+    </nav>
+  </footer>
+</body>
+</html>

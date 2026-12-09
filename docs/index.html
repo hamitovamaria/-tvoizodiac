@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Мари AI · Твой 2027</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="texts.js" defer></script>
+  <script src="journal-prices.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main class="shell">
+    <section class="hero" aria-labelledby="heading">
+      <div class="hero-copy">
+        <p class="brand">Мари AI</p><nav class="review-nav" aria-label="Разделы сайта"><a href="#catalogue">Журналы и цены</a><a href="site-documents.html#offer">Оферта</a><a href="support.html">Поддержка</a></nav>
+        <h1 id="heading">Твой следующий год начинается здесь</h1>
+        <p class="lead">Введи дату рождения и получи персональный мини-разбор</p>
+        <form id="birth">
+          <label for="date">Дата рождения</label>
+          <input id="date" type="date" min="1900-01-01" required>
+          <fieldset class="portrait-choice">
+            <legend>Образ для разбора</legend>
+            <label><input type="radio" name="portrait" value="woman" required><span>Женщина</span></label>
+            <label><input type="radio" name="portrait" value="man" required><span>Мужчина</span></label>
+          </fieldset>
+          <button type="submit">Получить мини-разбор</button>
+          <p class="free-note">Бесплатно</p>
+          <button type="button" class="link-button" id="example">Попробовать на примере</button>
+        </form>
+      </div>
+    </section>
+    <section id="result" class="result" hidden aria-labelledby="result-heading">
+      <div class="journal-cover">
+        <img id="sign-cover" alt="" hidden>
+        <span id="cover-symbol" aria-hidden="true"></span>
+      </div>
+      <div class="journal-body">
+        <header class="journal-intro">
+          <p class="label">Мари AI · Твой 2027</p>
+          <h2 id="result-heading" tabindex="-1">Твой следующий год начинается здесь</h2>
+          <p id="your-sign" class="journal-date"></p>
+        </header>
+        <section class="journal-chapter">
+          <p class="label">Твоя природа</p>
+          <h3 id="theme"></h3>
+          <p id="theme-text"></p><p id="theme-detail"></p>
+        </section>
+        <section class="journal-chapter">
+          <p class="label">Что меняется</p>
+          <h3 id="year-number"></h3>
+          <p id="year-text"></p><p id="year-example"></p>
+          <details><summary>Как посчитано</summary><p>Складываем цифры дня и месяца рождения и цифры 2027 года. Сводим сумму к одной цифре.</p><p id="formula"></p></details>
+        </section>
+        <section class="journal-chapter">
+          <p class="label" id="period-label"></p>
+          <h3 id="period-title"></h3>
+          <p id="period-date" class="period-date"></p>
+          <p id="period-text"></p><p id="january"></p>
+        </section>
+        <section class="journal-chapter">
+          <p class="label">Твоя мысль на год</p>
+          <blockquote id="january-prompt"></blockquote>
+        </section>
+      </div>
+    </section>
+    <section class="reading-offers" id="reading-offers" aria-labelledby="offers-heading" hidden>
+      <header class="offers-heading">
+        <h2 id="offers-heading">Что хочешь разобрать глубже?</h2>
+        <p>Выбери тему, к которой хочется возвращаться в 2027 году.</p>
+        <p class="demo-note">Цены запуска</p>
+      </header>
+      <div class="topics">
+        <article class="topic-card topic-love">
+          <div class="topic-art" aria-hidden="true"><span>☾</span><span>✦</span></div>
+          <div class="topic-copy">
+            <h3>Любовь и отношения</h3>
+            <p id="offer-relationships"></p>
+            <div class="journal-price" data-price="compatibility"><strong></strong><small>После акции <s></s></small></div>
+            <button type="button" data-journal="compatibility">О разборе отношений</button>
+          </div>
+        </article>
+        <article class="topic-card topic-work">
+          <div class="topic-art" aria-hidden="true"><span>♄</span><span>✦</span></div>
+          <div class="topic-copy">
+            <h3>Деньги и работа</h3>
+            <p id="offer-money"></p>
+            <div class="journal-price" data-price="money"><strong></strong><small>После акции <s></s></small></div>
+            <button type="button" data-journal="money">О разборе денег и работы</button>
+          </div>
+        </article>
+        <article class="topic-card topic-year">
+          <div class="topic-art" aria-hidden="true"><span>☉</span><span>✦</span></div>
+          <div class="topic-copy">
+            <h3>Мой 2027</h3>
+            <p id="offer-year"></p>
+            <p id="offer-year-number" class="offer-year-number"></p>
+            <div class="journal-price" data-price="year"><strong></strong><small>После акции <s></s></small></div>
+            <button type="button" data-journal="year">О прогнозе на год</button>
+          </div>
+        </article>
+      </div>
+      <div class="bundle-brace" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+      <article class="reading-bundle">
+        <div>
+          <h3>Все три разбора в одном комплекте</h3>
+          <p>Два подробных журнала про отношения, деньги и работу плюс общий прогноз на 2027 год.</p>
+          <div class="journal-price" data-price="bundle">
+            <strong></strong>
+            <small>После акции <s></s></small>
+            <small class="price-saving"></small>
+            <small class="standard-saving"></small>
+          </div>
+        </div>
+        <button type="button" data-journal="bundle">О комплекте</button>
+      </article>
+    </section>
+    <section class="reading-offers review-catalogue" id="catalogue" aria-labelledby="catalogue-title">
+ <header class="offers-heading"><h2 id="catalogue-title">Персональные журналы</h2><p>Разбор готовится по дате, времени и городу рождения. Выпуск можно будет прочитать на сайте и сохранить в PDF.</p></header>
+ <div class="topics"><article class="topic-card topic-love"><img class="review-product-image" src="compatibility-art.png" loading="lazy" alt=""><div class="topic-copy"><h3>Совместимость пары</h3><p>Сравнение двух натальных карт. Близость, привычки в общении и вопросы для разговора вдвоём.</p><div class="journal-price" data-price="compatibility"><strong></strong><small>После акции <s></s></small></div><a class="review-product-link" href="journal.html?type=compatibility">О журнале</a></div></article>
+<article class="topic-card topic-work"><img class="review-product-image" src="money-journal-art.png" loading="lazy" alt=""><div class="topic-copy"><h3>Деньги и работа</h3><p>Персональные главы о рабочем ритме, профессиональной роли и условиях труда.</p><div class="journal-price" data-price="money"><strong></strong><small>После акции <s></s></small></div><a class="review-product-link" href="journal.html?type=money">О журнале</a></div></article>
+<article class="topic-card topic-year"><img class="review-product-image" src="year-journal-art.png" loading="lazy" alt=""><div class="topic-copy"><h3>Мой 2027</h3><p>Индивидуальный разбор года и ориентиры на каждый из двенадцати месяцев.</p><div class="journal-price" data-price="year"><strong></strong><small>После акции <s></s></small></div><a class="review-product-link" href="journal.html?type=year">О журнале</a></div></article></div>
+ <article class="reading-bundle"><div><h3>Все три журнала</h3><p>Совместимость пары, деньги и работа, личный прогноз на 2027 год.</p><div class="journal-price" data-price="bundle"><strong></strong><small>После акции <s></s></small><small class="price-saving"></small><small class="standard-saving"></small></div></div><a class="review-product-link" href="journal.html?type=bundle">О комплекте</a></article>
+ <p class="demo-note">Оплата через Продамус. Перед оплатой проверь способ получения журнала.</p>
+</section>
+    <section class="site-faq" aria-labelledby="faq-title">
+      <h2 id="faq-title">Частые вопросы</h2>
+      <details>
+        <summary>Какие данные нужны для разбора?</summary>
+        <p>Для этого выпуска нужна дата рождения. Выбор «Женщина» или «Мужчина» влияет на оформление.</p>
+      </details>
+      <details>
+        <summary>Как составляется разбор?</summary>
+        <p>По дате определяем солнечный знак и число личного года. Астрологические темы читаем через общие транзиты для знака. Для числа года складываем цифры дня и месяца рождения и цифры 2027-го, затем сводим сумму к одной цифре. Асцендент и натальные дома здесь не рассчитываются.</p>
+      </details>
+      <details>
+        <summary>В каком формате откроется журнал?</summary>
+        <p>Журнал открывается на сайте. Его также можно сохранить отдельным PDF.</p>
+      </details>
+    </section>
+  </main>
+  <footer class="shell site-footer">
+    <span>Мари AI</span>
+    <nav aria-label="Информация о сайте">
+      <a href="support.html">Отдел заботы</a>
+      <a href="site-documents.html#offer">Оферта</a>
+      <a href="site-documents.html#privacy">Политика конфиденциальности</a>
+    </nav>
+  </footer>
+</body>
+</html>
