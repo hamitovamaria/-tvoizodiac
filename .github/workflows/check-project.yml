@@ -1,0 +1,40 @@
+name: Проверка Мари AI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/**'
+      - 'mari-2027-demo/**'
+      - '.github/workflows/check-project.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Витрина и сервер заказов
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: mari-2027-demo/package-lock.json
+      - name: Проверить файлы витрины
+        run: |
+          test -f docs/index.html
+          test -f docs/journal.html
+          test -f docs/order-server.js
+          test "$(find docs/covers -type f -name '*.webp' | wc -l)" -eq 24
+          for script in docs/*.js; do node --check "$script"; done
+      - name: Проверить сервер заказов
+        working-directory: mari-2027-demo
+        run: |
+          npm ci
+          npm test
