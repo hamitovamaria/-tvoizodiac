@@ -1,0 +1,10 @@
+City data adapted from the GeoNames cities5000 export.
+Source: https://download.geonames.org/export/dump/cities5000.zip
+Region names: https://download.geonames.org/export/dump/admin1CodesASCII.txt
+Attribution: GeoNames (https://www.geonames.org/).
+License: Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+
+Changes: converted selected fields to JavaScript, filtered alternative names
+to Cyrillic aliases and the ASCII name, rounded coordinates to five decimal
+places, and sorted by population.

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Статус заказа · Мари AI</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="journal.css">
+  <script src="texts.js" defer></script>
+  <script src="app.js" defer></script>
+  <script src="natal.js" defer></script>
+  <script src="journal-editions.js" defer></script>
+  <script src="edition-view.js" defer></script>
+  <script src="journal-prices.js" defer></script>
+  <script src="order.js" defer></script>
+</head>
+<body>
+  <main class="shell">
+    <article class="result order-status" aria-labelledby="order-status-title">
+      <div class="journal-body">
+        <header class="journal-intro">
+          <p class="label" id="order-mode-label">Мари AI · Предпросмотр заказа</p>
+          <h1 class="service-title" id="order-status-title"></h1>
+          <p id="order-status-note"></p>
+        </header>
+        <section class="journal-chapter">
+          <dl class="order-summary">
+            <div><dt>Журнал</dt><dd id="order-item"></dd></div>
+            <div><dt>Сумма заказа</dt><dd id="order-price"></dd></div>
+            <div id="order-number-row" hidden><dt>Номер заказа</dt><dd id="order-number"></dd></div>
+          </dl>
+          <div class="order-actions">
+            <a class="product-button" id="order-open" href="#order-editions" hidden>Открыть журнал</a>
+            <button type="button" id="order-pay" hidden>Перейти к оплате</button>
+            <a class="quiet-action" href="support.html">Отдел заботы</a>
+          </div>
+        </section>
+        <section class="journal-chapter order-link">
+          <h2>Как вернуться к заказу</h2>
+          <p id="order-link-note">Сохрани ссылку, чтобы открыть эту страницу позже.</p>
+          <div class="order-actions">
+            <input id="order-url" type="url" aria-label="Личная ссылка на заказ" readonly>
+            <button type="button" id="copy-order-url">Скопировать ссылку</button>
+          </div>
+          <p id="copy-status" role="status"></p>
+        </section>
+        <section class="journal-chapter order-demo-controls">
+          <label for="order-state">Состояние для предпросмотра</label>
+          <select id="order-state">
+            <option value="pending">Ожидаем оплату</option>
+            <option value="preparing">Готовим журнал</option>
+            <option value="ready">Журнал готов</option>
+            <option value="help">Нужна помощь</option>
+          </select>
+          <p class="demo-note">Демонстрационные статусы и данные. Оплата и доступ к реальным заказам пока не подключены.</p>
+        </section>
+      </div>
+    </article>
+    <section class="product-section edition-preview" id="order-editions" aria-labelledby="order-editions-title" hidden>
+      <header class="edition-tools">
+        <h2 id="order-editions-title" tabindex="-1">Твой журнал</h2>
+        <button id="order-print" type="button">Сохранить в PDF</button>
+      </header>
+      <div id="order-editions-content"></div>
+      <p id="order-pdf-status" role="status"></p>
+    </section>
+  </main>
+  <footer class="shell site-footer"><a href="index.html">На сайт Мари AI</a><a href="support.html">Отдел заботы</a></footer>
+</body>
+</html>

@@ -1,0 +1,19 @@
+[Unit]
+Description=Mari AI order server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=mari
+Group=mari
+WorkingDirectory=/opt/mari/mari-2027-demo
+EnvironmentFile=/etc/mari/mari.env
+StateDirectory=mari
+ExecStart=/usr/bin/node checkout-server.cjs
+Restart=on-failure
+PrivateTmp=true
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,12 @@
+{
+  "name": "mari-2027-demo",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "node checkout-server.cjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "astronomy-engine": "2.1.19"
+  }
+}
