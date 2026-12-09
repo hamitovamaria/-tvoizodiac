@@ -89,7 +89,9 @@ if (typeof document !== 'undefined' && document.querySelector('#birth')) {
     set('offer-year', teaser.year);
     set('offer-year-number', `Личный год ${result.number}. ${offerYearCopy[result.number]}`);
     output.hidden = false;
-    document.querySelector('#reading-offers').hidden = false;
+    for (const note of document.querySelectorAll('#catalogue [id^="offer-"]')) note.hidden = false;
+    const details = new URLSearchParams({ date: selectedDate, portrait: selectedPortrait });
+    for (const link of document.querySelectorAll('#catalogue [data-journal]')) link.hash = details.toString();
     document.querySelector('#result-heading').focus();
     output.scrollIntoView();
   }
@@ -102,8 +104,4 @@ if (typeof document !== 'undefined' && document.querySelector('#birth')) {
     if (!form.elements.portrait.value) form.elements.portrait.value = 'woman';
     showResult('1991-12-25');
   });
-  document.querySelectorAll('[data-journal]').forEach(button => button.addEventListener('click', () => {
-    const details = new URLSearchParams({ date: selectedDate, portrait: selectedPortrait });
-    location.href = `journal.html?type=${button.dataset.journal}#${details}`;
-  }));
 }

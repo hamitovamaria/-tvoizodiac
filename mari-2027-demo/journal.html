@@ -11,8 +11,6 @@
   <script src="cities-geonames.js" defer></script>
   <script src="city-search.js" defer></script>
   <script src="natal.js" defer></script>
-  <script src="journal-editions.js" defer></script>
-  <script src="edition-view.js" defer></script>
   <script src="journal.js" defer></script>
   <script src="journal-prices.js" defer></script>
 </head>
@@ -61,11 +59,10 @@
           <small class="price-saving"></small>
           <small class="standard-saving"></small>
         </div>
-        <p class="demo-note" id="checkout-closed-note">Цена запуска. Оплата пока закрыта.</p>
-        <p id="written-sample" hidden><a href="money-2027.html">Открыть пример полного журнала</a></p>
         <p><a href="support.html">Нужна помощь с заказом?</a></p>
       </div>
       <form id="personal-form">
+        <fieldset class="checkout-fields" id="checkout-fields">
         <fieldset>
           <legend>Твои данные рождения</legend>
           <div class="birth-grid">
@@ -109,51 +106,22 @@
           </fieldset>
         </div>
         <p class="demo-note">Укажи время по местным часам на момент рождения. Справочник городов GeoNames · CC BY 4.0.</p>
+        <div class="checkout-consents">
+          <label class="choice"><input id="review-offer" type="checkbox" required><span>Принимаю <a href="site-documents.html#offer">условия покупки</a>.</span></label>
+          <label class="choice"><input id="review-consent" type="checkbox" required><span>Даю отдельное <a href="site-documents.html#consent">согласие на обработку моих данных</a> для заказа.</span></label>
+        </div>
+        <p class="demo-note" id="checkout-closed-note">Оплата доступна после подключения сервера заказов.</p>
+        <p id="review-delivery" hidden></p>
+        </fieldset>
         <p id="journal-form-error" role="status"></p>
         <div class="order-actions">
-          <button id="review-order" type="submit" value="review">Проверить заказ</button>
-          <button id="submit-demo" class="link-button" type="submit" value="demo">Открыть демонстрацию</button>
+          <button class="product-button checkout-pay" id="checkout-pay" type="submit" disabled>Оплатить</button>
         </div>
       </form>
     </section>
-    <section class="product-section order-review" id="order-review" aria-labelledby="review-title" hidden>
-      <div>
-        <h2 id="review-title" tabindex="-1">Проверь заказ</h2>
-        <dl>
-          <dt>Что входит</dt><dd id="review-product"></dd>
-          <dt>Твои данные рождения</dt><dd id="review-birth"></dd>
-          <dt class="review-partner" hidden>Данные партнёра</dt><dd class="review-partner" id="review-partner" hidden></dd>
-          <dt>К оплате</dt><dd id="review-total"></dd>
-        </dl>
-      </div>
-      <div>
-        <p>После подтверждения оплаты журнал будет подготовлен по данным этой анкеты и откроется на странице заказа. Там же его можно будет сохранить в PDF.</p>
-        <p id="review-delivery" hidden></p>
-        <p>Условия обработки данных описаны в <a href="site-documents.html#privacy">политике конфиденциальности</a>.</p>
-        <label class="choice"><input id="review-offer" type="checkbox"><span>Принимаю <a href="site-documents.html#offer">условия покупки</a>.</span></label>
-        <label class="choice"><input id="review-consent" type="checkbox"><span>Даю отдельное <a href="site-documents.html#consent">согласие на обработку моих данных</a> для заказа.</span></label>
-        <p class="demo-note" id="review-demo-note">Это предпросмотр заказа. Оплата пока закрыта.</p>
-        <div class="order-actions">
-          <button id="open-order-demo" type="button" class="link-button" disabled>Открыть тестовый заказ</button>
-          <a class="quiet-action" href="#personal-form">Изменить данные</a>
-        </div>
-        <p id="review-status" role="status"></p>
-      </div>
-    </section>
-    <section class="product-section edition-preview" id="chart-preview" aria-labelledby="preview-title" hidden>
-      <header class="edition-tools">
-        <div>
-          <p class="label">Мари AI · Тестовый выпуск</p>
-          <h2 id="preview-title" tabindex="-1"></h2>
-        </div>
-        <button id="print-edition" type="button">Сохранить в PDF</button>
-      </header>
-      <div id="edition-content"></div>
-      <p id="money-preview-sample" hidden><a href="money-2027.html">Открыть оформленный пример на 14 страницах</a></p>
-    </section>
     <section class="product-section product-faq" aria-labelledby="product-faq-title">
       <h2 id="product-faq-title">Частые вопросы</h2>
-      <details><summary>Зачем нужны время и город?</summary><p>Они помогают рассчитать восходящий знак и дома карты. Для теста используй местное время рождения.</p></details>
+      <details><summary>Зачем нужны время и город?</summary><p>Они помогают рассчитать восходящий знак и дома карты. Укажи местное время рождения.</p></details>
       <details id="permission-faq" hidden><summary>У партнёра нет возможности дать разрешение. Что делать?</summary><p>Вернись к бесплатному мини-разбору по своей дате. Для сравнения двух карт дождись разрешения партнёра.</p></details>
       <div id="topic-questions"></div>
       <details><summary>Где будет готовый журнал?</summary><p>После оплаты откроется страница заказа со статусом. Когда журнал будет готов, его можно будет читать на этой странице или сохранить в PDF. Личную ссылку на заказ можно будет сохранить, чтобы вернуться позже.</p></details>

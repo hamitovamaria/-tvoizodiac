@@ -140,3 +140,9 @@ dialog select { font: inherit; color: inherit; background: #131d2b; padding: .65
   .topic-art { min-height: 8rem; }
   .reading-bundle { align-items: stretch; flex-direction: column; }
 }
+.review-nav { display:flex; flex-wrap:wrap; gap:.7rem 1.15rem; margin:.25rem 0 1.7rem; }
+.review-nav a, .review-product-link { color:var(--cream); text-underline-offset:.2em; }
+.review-catalogue { margin-top:clamp(2rem,6vw,5rem); }
+.review-catalogue .reading-bundle { margin-top:1.15rem; }
+.review-product-image { display:block; width:100%; aspect-ratio:16/9; object-fit:cover; }
+.review-product-link { display:inline-block; padding:.6rem 0; font-weight:650; }

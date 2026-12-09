@@ -53,13 +53,17 @@ body[data-product=money] { --accent: #d7ddab; --tint: #415f57; --panel: #202e30;
 .city-options [role=option]:hover, .city-options [aria-selected=true] { background: #314259; }
 .city-options span, .city-status { color: var(--muted); font-size: .85rem; }
 .city-status:empty { display: none; }
-.choice { display: flex; align-items: baseline; gap: .5rem; }
+.choice { display: flex; align-items: flex-start; gap: .65rem; }
+.checkout-consents { display: grid; gap: .8rem; margin-block: 1.15rem; }
+.checkout-consents input[type=checkbox] {
+  flex: 0 0 1.125rem; width: 1.125rem; height: 1.125rem;
+  margin: .18rem 0 0; padding: 0; accent-color: var(--accent);
+}
+.checkout-consents span { min-width: 0; }
+.checkout-pay { min-height: 3rem; min-width: min(100%, 14rem); padding-inline: 1.65rem; }
 #journal-form-error { color: #ffd1c9; }
 #journal-form-error:empty { display: none; }
-#submit-demo { background: var(--accent); margin-top: .55rem; }
 .order-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem 1rem; margin-top: .65rem; }
-#review-order { background: var(--accent); }
-#submit-demo.link-button { background: transparent; margin: 0; }
 .order-actions button:disabled { opacity: .6; cursor: default; }
 .order-review { padding: clamp(1.15rem, 3.8vw, 2.35rem); background: var(--panel); border: 1px solid var(--tint); border-radius: 1rem; }
 .order-review dt { color: var(--accent); margin-top: .65rem; }
@@ -127,3 +131,5 @@ body[data-product=money] { --accent: #d7ddab; --tint: #415f57; --panel: #202e30;
   .edition-month, .edition-body blockquote, .edition-practice { break-inside: avoid; }
   .edition-chapter .edition-practice { border-color: #65472d; background: #f5efe6; }
 }
+
+.checkout-fields { min-width: 0; border: 0; margin: 0; padding: 0; }

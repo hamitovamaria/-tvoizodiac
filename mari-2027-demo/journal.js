@@ -76,7 +76,6 @@ const topicQuestions = {
   ],
   money: [
     ['Подойдёт ли разбор, если я работаю по найму?', 'Да. В журнале есть ситуации для работы по найму и для своего дела: расширение обязанностей, переговоры, цена труда и общие расходы.'],
-    ['Можно ли увидеть пример готового журнала?', 'Да. На странице есть фрагмент для чтения, а рядом с анкетой можно открыть полный демонстрационный журнал.'],
   ],
   year: [
     ['О каких темах будет годовой журнал?', 'О работе, деньгах, отношениях и личных планах. Календарь помогает найти нужный месяц и вернуться к его вопросам.'],
@@ -99,32 +98,10 @@ const fields = form.elements;
 const partnerFields = document.querySelector('#partner-fields');
 const permission = document.querySelector('#partner-permission');
 const status = document.querySelector('#journal-form-error');
-const preview = document.querySelector('#chart-preview');
-const submit = document.querySelector('#submit-demo');
-const reviewButton = document.querySelector('#review-order');
-const review = document.querySelector('#order-review');
 const offer = document.querySelector('#review-offer');
 const consent = document.querySelector('#review-consent');
-const openOrder = document.querySelector('#open-order-demo');
-let draftOrder;
-let creatingOrder = false;
-const checkoutMode = location.protocol === 'file:' ? Promise.resolve(false) :
-  fetch('/api/checkout-config').then(response => response.ok ? response.json() : null).then(config => {
-    if (config?.mode !== 'shop') return false;
-    put('checkout-closed-note', config.testPayment ? 'Подключена тестовая оплата.' : 'Цена запуска.');
-    const note = document.querySelector('#review-demo-note');
-    note.hidden = !config.testPayment;
-    if (config.testPayment) note.textContent = 'Для тестовой оплаты используй тестовую карту Продамуса.';
-    if (config.preparationHours && config.orderAccessDays) {
-      const delivery = document.querySelector('#review-delivery');
-      delivery.textContent = `Срок подготовки (ч) — до ${config.preparationHours} после оплаты. Доступ с момента готовности (дней) — ${config.orderAccessDays}.`;
-      delivery.hidden = false;
-    }
-    openOrder.textContent = config.testPayment ? 'Создать тестовый заказ' : 'Создать заказ';
-    return true;
-  }).catch(() => false);
+const pay = document.querySelector('#checkout-pay');
 const put = (id, value) => { document.getElementById(id).textContent = value; };
-
 document.title = `${product.name} · Мари AI`;
 document.body.dataset.product = type;
 document.querySelector('#product-price').dataset.price = type;
@@ -138,8 +115,6 @@ put('order-intro', product.order);
 const heroImage = document.querySelector('#product-image');
 heroImage.src = product.image;
 heroImage.alt = product.alt;
-document.querySelector('#written-sample').hidden = type !== 'money';
-document.querySelector('#money-preview-sample').hidden = type !== 'money';
 document.querySelector('#partner-flow').hidden = !isPair;
 document.querySelector('#permission-faq').hidden = !isPair;
 permission.disabled = !isPair;
@@ -172,114 +147,91 @@ const maxDate = [today.getFullYear(), String(today.getMonth() + 1).padStart(2, '
 fields.date.max = fields.partnerDate.max = maxDate;
 fields.date.value = birth.get('date') ?? '';
 fields.portrait.value = birth.get('portrait') === 'man' ? 'man' : 'woman';
-submit.disabled = reviewButton.disabled = isPair;
+
+let paying = false;
+let checkoutReady = false;
+let pendingOrder;
+
+function updatePay() {
+  pay.disabled = paying || !checkoutReady || !offer.checked || !consent.checked ||
+    (isPair && fields.permission.value !== 'yes');
+}
 
 permission.addEventListener('change', () => {
   const granted = fields.permission.value === 'yes';
   partnerFields.disabled = partnerFields.hidden = !granted;
   document.querySelector('#partner-note').hidden = granted;
-  submit.disabled = reviewButton.disabled = !granted;
-  preview.hidden = true;
-  review.hidden = true;
-  status.textContent = '';
   if (!granted) {
     fields.partnerDate.value = fields.partnerTime.value = '';
     resetPartnerCity();
-    put('review-partner', '');
-    document.querySelector('#edition-content').replaceChildren();
   }
+  updatePay();
 });
 
-document.querySelector('#print-edition').addEventListener('click', () => window.print());
+form.addEventListener('change', updatePay);
+form.addEventListener('input', () => { status.textContent = ''; });
+updatePay();
 
-review.addEventListener('change', () => {
-  openOrder.disabled = creatingOrder || !offer.checked || !consent.checked;
-});
-
-openOrder.addEventListener('click', async () => {
-  if (creatingOrder || !draftOrder || !offer.checked || !consent.checked) return;
-  if (location.protocol !== 'file:') {
-    const submitted = draftOrder;
-    creatingOrder = true;
-    openOrder.disabled = true;
-    put('review-status', 'Создаём заказ…');
-    try {
-      const paidCheckout = await checkoutMode;
-      if (draftOrder !== submitted || !offer.checked || !consent.checked) return;
-      const request = {
-        type, offer: offer.checked, consent: consent.checked, portrait: fields.portrait.value,
-        birth: { date: fields.date.value, time: fields.time.value, city: fields.city.value },
-        partnerPermission: isPair && fields.permission.value === 'yes',
-        partner: isPair ? { date: fields.partnerDate.value, time: fields.partnerTime.value, city: fields.partnerCity.value } : null,
-      };
-      const response = await fetch(paidCheckout ? '/api/orders' : '/api/demo-orders', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(request),
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error);
-      if (draftOrder === submitted) location.href = `order.html?order=${result.id}${paidCheckout ? '&checkout=paid' : ''}#access=${result.token}`;
-    } catch (error) {
-      if (draftOrder === submitted) {
-        put('review-status', error.message.startsWith('Проверь') ? error.message : 'Заказ не открылся. Попробуй ещё раз.');
-      }
-    } finally {
-      creatingOrder = false;
-      openOrder.disabled = !draftOrder || !offer.checked || !consent.checked;
-    }
-    return;
+fetch('/api/checkout-config').then(response => response.ok ? response.json() : null).then(config => {
+  if (config?.mode !== 'shop') return;
+  checkoutReady = true;
+  const note = document.querySelector('#checkout-closed-note');
+  note.hidden = !config.testPayment;
+  if (config.testPayment) note.textContent = 'Для тестовой оплаты используй тестовую карту Продамуса.';
+  if (config.preparationHours && config.orderAccessDays) {
+    const delivery = document.querySelector('#review-delivery');
+    delivery.textContent = `Срок подготовки (ч) — до ${config.preparationHours} после оплаты. Доступ с момента готовности (дней) — ${config.orderAccessDays}.`;
+    delivery.hidden = false;
   }
-  const id = crypto.randomUUID();
-  try {
-    sessionStorage.setItem(`mari-demo:${id}`, JSON.stringify(draftOrder));
-  } catch {
-    put('review-status', 'Браузер заблокировал сохранение тестового заказа. Можно открыть журнал через демонстрацию.');
-    return;
-  }
-  location.href = `order.html?demo=${id}`;
-});
+  updatePay();
+}).catch(() => {});
 
-form.addEventListener('input', () => {
-  draftOrder = null;
-  preview.hidden = true;
-  review.hidden = true;
-  status.textContent = '';
-});
-form.addEventListener('submit', event => {
+async function checkoutRequest(url, headers, body) {
+  const response = await fetch(url, { method: 'POST', headers, body });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error);
+  return result;
+}
+
+form.addEventListener('submit', async event => {
   event.preventDefault();
-  if (isPair && fields.permission.value !== 'yes') return;
+  if (pay.disabled || !form.reportValidity()) return;
   const chart = calculateNatal(fields.date.value, fields.time.value, fields.city.value);
   const partner = isPair ? calculateNatal(fields.partnerDate.value, fields.partnerTime.value, fields.partnerCity.value) : null;
   if (!chart || (isPair && !partner)) {
     status.textContent = 'Проверь данные рождения. В окрестности перевода часов местное время иногда бывает неоднозначным.';
     return;
   }
-  if (event.submitter?.value === 'review') {
-    const display = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'long', timeZone: 'UTC' });
-    const birthDetails = (date, time, place) => `${display.format(new Date(date))} · ${time} · ${place}`;
-    put('review-product', isBundle ? 'Совместимость пары, Деньги и работа, Мой 2027' : product.name);
-    put('review-birth', birthDetails(fields.date.value, fields.time.value, chart.city));
-    if (partner) put('review-partner', birthDetails(fields.partnerDate.value, fields.partnerTime.value, partner.city));
-    document.querySelectorAll('.review-partner').forEach(element => { element.hidden = !partner; });
-    put('review-total', rubles.format(launchPrices[type]));
-    const { sign, number, signText: [sunName] } = getResult(fields.date.value, astrologyCopy, yearCopy);
-    const { risingSign, ascendant, moneySign, careerSign, marsHouse } = chart;
-    draftOrder = {
-      type, solar: { sign, number, sunName }, portrait: fields.portrait.value,
-      chart: { risingSign, ascendant, moneySign, careerSign, marsHouse },
-      partner: partner ? { risingSign: partner.risingSign, ascendant: partner.ascendant } : null,
-    };
-    offer.checked = consent.checked = false;
-    openOrder.disabled = true;
-    put('review-status', '');
-    preview.hidden = true;
-    review.hidden = false;
-    document.querySelector('#review-title').focus();
-    return;
+  const body = JSON.stringify({
+    type, offer: offer.checked, consent: consent.checked, portrait: fields.portrait.value,
+    birth: { date: fields.date.value, time: fields.time.value, city: fields.city.value },
+    partnerPermission: isPair && fields.permission.value === 'yes',
+    partner: isPair ? { date: fields.partnerDate.value, time: fields.partnerTime.value, city: fields.partnerCity.value } : null,
+  });
+  const fieldset = document.getElementById('checkout-fields');
+  paying = true;
+  updatePay();
+  fieldset.disabled = true;
+  status.textContent = 'Открываем оплату…';
+  try {
+    if (pendingOrder?.body !== body) {
+      const result = await checkoutRequest('/api/orders', { 'Content-Type': 'application/json' }, body);
+      pendingOrder = { ...result, body };
+    }
+    const { id, token } = pendingOrder;
+    try {
+      sessionStorage.setItem(`mari-order-access:${id}`, token);
+    } catch {
+      location.assign(`order.html?order=${id}&checkout=paid#access=${token}`);
+      return;
+    }
+    const payment = await checkoutRequest(`/api/orders/${id}/payment`, { Authorization: `Bearer ${token}` });
+    location.assign(payment.url);
+  } catch (error) {
+    status.textContent = error.message.startsWith('Проверь') ? error.message : 'Продамус пока не открылся. Попробуй ещё раз.';
+  } finally {
+    fieldset.disabled = false;
+    paying = false;
+    updatePay();
   }
-  const editions = renderOrderEditions({ type, chart, partner, date: fields.date.value, portrait: fields.portrait.value });
-  put('preview-title', isBundle ? 'Журналы в твоём комплекте' : product.name);
-  document.querySelector('#edition-content').replaceChildren(...editions);
-  review.hidden = true;
-  preview.hidden = false;
-  document.querySelector('#preview-title').focus();
 });

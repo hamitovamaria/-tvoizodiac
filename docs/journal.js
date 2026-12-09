@@ -76,7 +76,6 @@ const topicQuestions = {
   ],
   money: [
     ['Подойдёт ли разбор, если я работаю по найму?', 'Да. В журнале есть ситуации для работы по найму и для своего дела: расширение обязанностей, переговоры, цена труда и общие расходы.'],
-    ['Можно ли увидеть пример журнала?', 'Да. Заполни анкету и открой краткий демонстрационный выпуск. В нём есть календарь на 12 месяцев.'],
   ],
   year: [
     ['О каких темах будет годовой журнал?', 'О работе, деньгах, отношениях и личных планах. Календарь помогает найти нужный месяц и вернуться к его вопросам.'],
@@ -99,16 +98,10 @@ const fields = form.elements;
 const partnerFields = document.querySelector('#partner-fields');
 const permission = document.querySelector('#partner-permission');
 const status = document.querySelector('#journal-form-error');
-const preview = document.querySelector('#chart-preview');
-const submit = document.querySelector('#submit-demo');
-const reviewButton = document.querySelector('#review-order');
-const review = document.querySelector('#order-review');
 const offer = document.querySelector('#review-offer');
 const consent = document.querySelector('#review-consent');
-const openOrder = document.querySelector('#open-order-demo');
-let draftOrder;
+const pay = document.querySelector('#checkout-pay');
 const put = (id, value) => { document.getElementById(id).textContent = value; };
-
 document.title = `${product.name} · Мари AI`;
 document.body.dataset.product = type;
 document.querySelector('#product-price').dataset.price = type;
@@ -122,8 +115,6 @@ put('order-intro', product.order);
 const heroImage = document.querySelector('#product-image');
 heroImage.src = product.image;
 heroImage.alt = product.alt;
-document.querySelector('#written-sample').hidden = type !== 'money';
-document.querySelector('#money-preview-sample').hidden = type !== 'money';
 document.querySelector('#partner-flow').hidden = !isPair;
 document.querySelector('#permission-faq').hidden = !isPair;
 permission.disabled = !isPair;
@@ -156,85 +147,42 @@ const maxDate = [today.getFullYear(), String(today.getMonth() + 1).padStart(2, '
 fields.date.max = fields.partnerDate.max = maxDate;
 fields.date.value = birth.get('date') ?? '';
 fields.portrait.value = birth.get('portrait') === 'man' ? 'man' : 'woman';
-submit.disabled = reviewButton.disabled = isPair;
+
+function updatePay() {
+  pay.disabled = !offer.checked || !consent.checked ||
+    (isPair && fields.permission.value !== 'yes');
+}
 
 permission.addEventListener('change', () => {
   const granted = fields.permission.value === 'yes';
   partnerFields.disabled = partnerFields.hidden = !granted;
   document.querySelector('#partner-note').hidden = granted;
-  submit.disabled = reviewButton.disabled = !granted;
-  preview.hidden = true;
-  review.hidden = true;
-  status.textContent = '';
   if (!granted) {
     fields.partnerDate.value = fields.partnerTime.value = '';
     resetPartnerCity();
-    put('review-partner', '');
-    document.querySelector('#edition-content').replaceChildren();
   }
+  updatePay();
 });
 
-document.querySelector('#print-edition').addEventListener('click', () => window.print());
+form.addEventListener('change', updatePay);
+form.addEventListener('input', () => { status.textContent = ''; });
+updatePay();
 
-review.addEventListener('change', () => {
-  openOrder.disabled = !offer.checked || !consent.checked;
-});
+const paymentLinks = {
+  compatibility: 'https://payform.ru/5udcDZN/',
+  money: 'https://payform.ru/kodcEa0/',
+  year: 'https://payform.ru/ordcEcb/',
+  bundle: 'https://payform.ru/r0dcEdl/',
+};
 
-openOrder.addEventListener('click', () => {
-  if (!draftOrder || !offer.checked || !consent.checked) return;
-  let id;
-  try {
-    id = crypto.randomUUID();
-    sessionStorage.setItem(`mari-demo:${id}`, JSON.stringify(draftOrder));
-  } catch {
-    put('review-status', 'Браузер заблокировал сохранение тестового заказа. Можно открыть журнал через демонстрацию.');
-    return;
-  }
-  location.href = `order.html?demo=${id}`;
-});
-
-form.addEventListener('input', () => {
-  draftOrder = null;
-  preview.hidden = true;
-  review.hidden = true;
-  status.textContent = '';
-});
 form.addEventListener('submit', event => {
   event.preventDefault();
-  if (isPair && fields.permission.value !== 'yes') return;
+  if (pay.disabled || !form.reportValidity()) return;
   const chart = calculateNatal(fields.date.value, fields.time.value, fields.city.value);
   const partner = isPair ? calculateNatal(fields.partnerDate.value, fields.partnerTime.value, fields.partnerCity.value) : null;
   if (!chart || (isPair && !partner)) {
     status.textContent = 'Проверь данные рождения. В окрестности перевода часов местное время иногда бывает неоднозначным.';
     return;
   }
-  if (event.submitter?.value === 'review') {
-    const display = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'long', timeZone: 'UTC' });
-    const birthDetails = (date, time, place) => `${display.format(new Date(date))} · ${time} · ${place}`;
-    put('review-product', isBundle ? 'Совместимость пары, Деньги и работа, Мой 2027' : product.name);
-    put('review-birth', birthDetails(fields.date.value, fields.time.value, chart.city));
-    if (partner) put('review-partner', birthDetails(fields.partnerDate.value, fields.partnerTime.value, partner.city));
-    document.querySelectorAll('.review-partner').forEach(element => { element.hidden = !partner; });
-    put('review-total', rubles.format(launchPrices[type]));
-    const { sign, number, signText: [sunName] } = getResult(fields.date.value, astrologyCopy, yearCopy);
-    const { risingSign, ascendant, moneySign, careerSign, marsHouse } = chart;
-    draftOrder = {
-      type, solar: { sign, number, sunName }, portrait: fields.portrait.value,
-      chart: { risingSign, ascendant, moneySign, careerSign, marsHouse },
-      partner: partner ? { risingSign: partner.risingSign, ascendant: partner.ascendant } : null,
-    };
-    offer.checked = consent.checked = false;
-    openOrder.disabled = true;
-    put('review-status', '');
-    preview.hidden = true;
-    review.hidden = false;
-    document.querySelector('#review-title').focus();
-    return;
-  }
-  const editions = renderOrderEditions({ type, chart, partner, date: fields.date.value, portrait: fields.portrait.value });
-  put('preview-title', isBundle ? 'Журналы в твоём комплекте' : product.name);
-  document.querySelector('#edition-content').replaceChildren(...editions);
-  review.hidden = true;
-  preview.hidden = false;
-  document.querySelector('#preview-title').focus();
+  location.assign(paymentLinks[type]);
 });
